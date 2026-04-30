@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>本命卦起卦</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Serif TC', 'STSong', 'SimSun', serif;
+    background: #0a0608;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== 封面背景 ===== */
+  #app {
+    position: relative;
+    min-height: 100vh;
+    background: url('封面.png') center top / cover no-repeat;
+  }
+
+  #app::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 8, 0.55);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== 输入页 ===== */
+  #page-input {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 48px 24px 40px;
+  }
+
+  .title-wrap {
+    text-align: center;
+    margin-bottom: 40px;
+  }
+
+  .title-main {
+    font-size: 2.2rem;
+    letter-spacing: 0.3em;
+    color: #f5e6c8;
+    text-shadow: 0 0 24px rgba(255,200,100,0.5);
+    margin-bottom: 8px;
+  }
+
+  .title-sub {
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    color: #b89860;
+  }
+
+  /* ===== 表单卡片 ===== */
+  .form-card {
+    background: rgba(20, 12, 28, 0.78);
+    border: 1px solid rgba(180, 140, 60, 0.35);
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    width: 100%;
+    max-width: 420px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6), inset 0 0 40px rgba(100,60,20,0.06);
+  }
+
+  .form-group {
+    margin-bottom: 20px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: #c8a050;
+    margin-bottom: 8px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .form-row .form-group {
+    flex: 1;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(180,140,60,0.3);
+    border-radius: 8px;
+    padding: 11px 14px;
+    color: #f0e0c0;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="number"]:focus, select:focus {
+    border-color: rgba(200,160,60,0.7);
+    box-shadow: 0 0 0 3px rgba(200,160,60,0.12);
+  }
+
+  input[type="number"]::placeholder {
+    color: rgba(255,255,255,0.2);
+  }
+
+  select option {
+    background: #1a0e28;
+    color: #f0e0c0;
+  }
+
+  .btn-submit {
+    width: 100%;
+    margin-top: 8px;
+    padding: 14px;
+    background: linear-gradient(135deg, #8b6020 0%, #c89030 50%, #8b6020 100%);
+    border: 1px solid rgba(220,180,80,0.4);
+    border-radius: 8px;
+    color: #fff8e8;
+    font-size: 1.05rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.2s, transform 0.1s;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    box-shadow: 0 4px 20px rgba(140,90,0,0.4);
+  }
+
+  .btn-submit:hover { opacity: 0.88; }
+  .btn-submit:active { transform: scale(0.98); }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0 20px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(180,140,60,0.3), transparent);
+  }
+  .divider span {
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: #80603a;
+  }
+
+  /* ===== 动画页 ===== */
+  #page-animation {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: url('封面.png') center top / cover no-repeat;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #page-animation::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 3, 10, 0.7);
+  }
+
+  #page-animation.active { display: flex; }
+
+  /* ===== 卦轮 ===== */
+  .gua-wheel-wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .anim-title {
+    font-size: 1rem;
+    letter-spacing: 0.35em;
+    color: #c8a050;
+    text-align: center;
+  }
+
+  #gua-slot {
+    width: 200px;
+    height: 267px;
+    border-radius: 16px;
+    position: relative;
+    border: 2px solid rgba(200,160,60,0.5);
+    box-shadow: 0 0 40px rgba(180,120,20,0.5), 0 0 80px rgba(100,60,10,0.25);
+    perspective: 900px;
+  }
+
+  /* ===== 3D 翻牌 ===== */
+  #flip-card {
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transform-origin: center center;
+    will-change: transform;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  #flip-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 14px;
+    backface-visibility: hidden;
+  }
+
+  /* 翻牌时的金色边缘光 */
+  #gua-slot::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 18px;
+    background: transparent;
+    border: 2px solid rgba(220,170,50,0);
+    transition: border-color 0.15s;
+    pointer-events: none;
+  }
+
+  #gua-slot.flipping::after {
+    border-color: rgba(220,170,50,0.6);
+    box-shadow: 0 0 20px rgba(220,170,50,0.3);
+  }
+
+  .anim-text {
+    font-size: 0.85rem;
+    letter-spacing: 0.2em;
+    color: rgba(200,170,100,0.6);
+    text-align: center;
+    min-height: 20px;
+    transition: opacity 0.3s;
+  }
+
+  /* ===== 结果页 ===== */
+  #page-result {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: url('封面.png') center top / cover no-repeat;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #page-result::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 3, 10, 0.72);
+    pointer-events: none;
+  }
+
+  #page-result.active { display: block; }
+
+  .result-inner {
+    position: relative;
+    z-index: 1;
+    padding: 48px 24px 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .result-headline {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .result-headline .label {
+    font-size: 0.78rem;
+    letter-spacing: 0.25em;
+    color: #b89060;
+    margin-bottom: 6px;
+  }
+
+  .result-headline .gua-name {
+    font-size: 2.4rem;
+    letter-spacing: 0.25em;
+    color: #f8e8c0;
+    text-shadow: 0 0 20px rgba(220,170,60,0.5);
+  }
+
+  .gua-tagline {
+    font-size: 0.95rem;
+    color: #d4b87a;
+    line-height: 1.7;
+    margin: 8px 16px 0;
+    font-style: italic;
+    opacity: 0.9;
+  }
+
+  .gua-img-wrap {
+    width: 200px;
+    height: 267px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid rgba(200,160,60,0.4);
+    box-shadow: 0 0 40px rgba(160,100,20,0.35);
+    margin-bottom: 32px;
+    animation: fadeInScale 0.8s ease both;
+    cursor: zoom-in;
+    position: relative;
+  }
+
+  .gua-img-wrap::after {
+    content: '點擊放大';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 6px 0;
+    background: rgba(0,0,0,0.45);
+    color: rgba(220,180,80,0.9);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+
+  .gua-img-wrap:hover::after {
+    opacity: 1;
+  }
+
+  .gua-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* ===== 灯箱 ===== */
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0,0,0,0.92);
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-out;
+  }
+
+  #lightbox.open {
+    display: flex;
+    animation: lb-fade-in 0.25s ease;
+  }
+
+  @keyframes lb-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  #lightbox-img {
+    max-width: 88vw;
+    max-height: 88vh;
+    border-radius: 12px;
+    box-shadow: 0 0 60px rgba(180,130,30,0.5);
+    animation: lb-zoom-in 0.28s cubic-bezier(0.34,1.56,0.64,1);
+    display: block;
+    object-fit: contain;
+  }
+
+  @keyframes lb-zoom-in {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  #lightbox-close {
+    position: absolute;
+    top: 20px; right: 24px;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(200,160,60,0.35);
+    color: rgba(220,180,80,0.9);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  #lightbox-close:hover {
+    background: rgba(200,160,60,0.2);
+  }
+
+  @keyframes fadeInScale {
+    from { opacity: 0; transform: scale(0.85); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .info-card {
+    background: rgba(15, 8, 22, 0.8);
+    border: 1px solid rgba(180,140,60,0.25);
+    border-radius: 12px;
+    padding: 24px 22px;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(6px);
+  }
+
+  .info-card .card-label {
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    color: #c8a050;
+    margin-bottom: 10px;
+  }
+
+  .info-card .card-value {
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #e8d8b0;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 16px;
+  }
+
+  .meta-tag {
+    background: rgba(30,18,45,0.7);
+    border: 1px solid rgba(180,140,60,0.22);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 0.78rem;
+    color: #c0a060;
+    letter-spacing: 0.1em;
+  }
+
+  .btn-again {
+    margin-top: 24px;
+    padding: 13px 40px;
+    background: transparent;
+    border: 1px solid rgba(180,140,60,0.5);
+    border-radius: 8px;
+    color: #c8a050;
+    font-size: 0.9rem;
+    letter-spacing: 0.25em;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .btn-again:hover {
+    background: rgba(180,140,60,0.12);
+    color: #f0d080;
+  }
+
+  /* ===== 粒子 ===== */
+  #particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(220,180,60,0.6);
+    animation: float-up linear both;
+    filter: blur(1px);
+  }
+
+  @keyframes float-up {
+    0%   { transform: translateY(0) scale(1); opacity: 0.7; }
+    100% { transform: translateY(-100vh) scale(0.3); opacity: 0; }
+  }
+
+  /* ===== 光晕脉冲 ===== */
+  .halo {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(200,160,50,0.25);
+    animation: halo-pulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes halo-pulse {
+    0%,100% { transform: scale(1); opacity: 0.4; }
+    50%      { transform: scale(1.08); opacity: 0.15; }
+  }
+
+  /* ===== 错误提示 ===== */
+  .error-tip {
+    color: #e06060;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    margin-top: 8px;
+    display: none;
+  }
+  .error-tip.show { display: block; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ======= 输入页 ======= -->
+  <div id="page-input">
+    <div class="title-wrap">
+      <div class="title-main">本命卦</div>
+      <div class="title-sub">以生辰定本命六十四卦</div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-group">
+        <label>出生年份（公曆）</label>
+        <input type="number" id="inp-year" placeholder="例：1990" min="1900" max="2099">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>月</label>
+          <select id="inp-month">
+            <option value="">月</option>
+            <option value="1">一月</option><option value="2">二月</option>
+            <option value="3">三月</option><option value="4">四月</option>
+            <option value="5">五月</option><option value="6">六月</option>
+            <option value="7">七月</option><option value="8">八月</option>
+            <option value="9">九月</option><option value="10">十月</option>
+            <option value="11">十一月</option><option value="12">十二月</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>日</label>
+          <input type="number" id="inp-day" placeholder="日" min="1" max="31">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>時辰</label>
+        <select id="inp-hour">
+          <option value="">請選擇時辰</option>
+          <option value="0">子時 · 23:00–01:00</option>
+          <option value="1">丑時 · 01:00–03:00</option>
+          <option value="2">寅時 · 03:00–05:00</option>
+          <option value="3">卯時 · 05:00–07:00</option>
+          <option value="4">辰時 · 07:00–09:00</option>
+          <option value="5">巳時 · 09:00–11:00</option>
+          <option value="6">午時 · 11:00–13:00</option>
+          <option value="7">未時 · 13:00–15:00</option>
+          <option value="8">申時 · 15:00–17:00</option>
+          <option value="9">酉時 · 17:00–19:00</option>
+          <option value="10">戌時 · 19:00–21:00</option>
+          <option value="11">亥時 · 21:00–23:00</option>
+        </select>
+      </div>
+
+      <div class="error-tip" id="error-tip">請確認所有欄位已填寫完整</div>
+
+      <div class="divider"><span>起卦</span></div>
+
+      <button class="btn-submit" onclick="startDivination()">觀我本命卦</button>
+    </div>
+  </div>
+
+  <!-- ======= 动画页 ======= -->
+  <div id="page-animation">
+    <div id="particles"></div>
+    <div class="gua-wheel-wrap">
+      <div class="anim-title">推演生辰卦象中</div>
+      <div id="gua-slot">
+        <div id="flip-card">
+          <img id="flip-card-img" src="" alt="">
+        </div>
+      </div>
+      <div class="anim-text" id="anim-text">搜尋天地數...</div>
+    </div>
+  </div>
+
+  <!-- ======= 结果页 ======= -->
+  <div id="page-result">
+    <div class="result-inner">
+      <div class="result-headline">
+        <div class="label">你的本命卦</div>
+        <div class="gua-name" id="res-gua-name">—</div>
+        <div class="gua-tagline" id="res-tagline">—</div>
+      </div>
+
+      <div class="gua-img-wrap" onclick="openLightbox()">
+        <img id="res-gua-img" src="" alt="本命卦">
+      </div>
+
+  <!-- 灯箱 -->
+  <div id="lightbox" onclick="closeLightbox()">
+    <button id="lightbox-close" onclick="closeLightbox()">✕</button>
+    <img id="lightbox-img" src="" alt="本命卦放大">
+  </div>
+
+      <div class="meta-row" id="res-meta"></div>
+
+      <div class="info-card">
+        <div class="card-label">✦ 核心性格與生命格局</div>
+        <div class="card-value" id="res-core">—</div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-label">◈ 互卦 · 你的內在慣性</div>
+        <div class="card-value" id="res-inner">—</div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-label">→ 變卦 · 你的成長方向</div>
+        <div class="card-value" id="res-change">—</div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-label">◉ 動爻 · 最關鍵的課題</div>
+        <div class="card-value" id="res-yao">—</div>
+      </div>
+
+      <button class="btn-again" onclick="resetApp()">重新起卦</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// 六十四卦數據（周易序卦順序）
+// 格式：[卦號, 卦名, 上卦(外), 下卦(內), 核心格局, 互卦名, 變卦名, 納音五行]
+// ============================================================
+const GUA_DATA = [
+  // [id, 卦名, 上卦, 下卦, 一句話標語, 深度解讀, 五行, 關鍵詞]
+  [1,  "乾為天",  "乾","乾",
+   "天生行動力強、目標感十足，是那種不給自己後路、全力以赴的人。",
+   "你具備強烈的主動性與執行力，天生不甘落後，習慣靠自己的意志推進一切。優勢是行動力驚人、領導力自然流露；挑戰在於容易過度用力，或因不願示弱而把自己逼得太緊。最重要的功課是「剛柔並濟」——懂得在需要時停下來充電，比永不停歇更能走遠。",
+   "金", "領導 · 行動 · 自強"],
+  [2,  "坤為地",  "坤","坤",
+   "穩重包容、善於支撐他人，是那種無論何時都能讓人依靠的存在。",
+   "你天生具備深厚的耐力與包容力，能在繁雜中保持穩定，是團隊與家庭裡的壓艙石。優勢是細心踏實、值得信賴；挑戰在於容易把別人的需求放在自己前面，或因太過配合而壓抑自身意願。成長課題是「學會說不」，適時表達自己的需求，而不只是默默承擔。",
+   "土", "包容 · 穩定 · 承載"],
+  [3,  "水雷屯",  "坎","震",
+   "起步艱難卻潛力十足，是在混亂中慢慢找到方向的創業者型人格。",
+   "你有如一顆正在破土而出的種子——能量充沛，卻需要時間找到正確的突破口。優勢是韌性強、不輕易放棄；挑戰在於初期往往容易走彎路，或因急於求成而消耗太多。你的生命節奏比別人慢熱，但一旦站穩就非常紮實。不要跟別人比起步速度，專注建立自己的根基才是關鍵。",
+   "木", "萌芽 · 韌性 · 破困"],
+  [4,  "山水蒙",  "艮","坎",
+   "喜歡探索未知、不斷學習，是對知識充滿好奇的終身求學者。",
+   "你天生對「為什麼」充滿興趣，學習是你理解世界最自然的方式。優勢是思考深入、求知慾旺盛；挑戰在於有時因為還沒想清楚就遲遲不行動，或拿「再研究一下」當逃避的藉口。你最需要的不是更多知識，而是把已有的知識付諸實踐——「做中學」才是讓你真正成長的路徑。",
+   "水", "求知 · 摸索 · 啟蒙"],
+  [5,  "水天需",  "坎","乾",
+   "懂得等待時機、不急於出手，是深知時間是最好工具的策略型人格。",
+   "你有一種天然的耐性與判斷力，不會為了「看起來在做事」而輕率行動。優勢是謀定而後動、鮮少衝動犯錯；挑戰在於有時等待過頭，錯失了窗口期，或讓人覺得你缺乏主動性。你的課題是區分「養精蓄銳的等待」與「因為恐懼而遲疑」——前者值得堅持，後者需要正視。",
+   "水", "等待 · 策略 · 蓄勢"],
+  [6,  "天水訟",  "乾","坎",
+   "立場鮮明、不怕衝突，是懂得為自己據理力爭的直率性格。",
+   "你有強烈的是非感與自我主張，遇到不公平或不認同的事很難沉默。優勢是立場清晰、敢於發聲；挑戰在於容易把「堅持立場」升級成「非贏不可」的對抗，消耗自己也消耗關係。你的課題是「表達不等於對抗」——爭取自己的權益之後，知道何時該停止爭論，才是讓你保持優勢的關鍵。",
+   "金", "主張 · 爭取 · 是非"],
+  [7,  "地水師",  "坤","坎",
+   "有組織力與帶人的天賦，是能讓一群人往同一個方向走的統帥型人格。",
+   "你有一種自然的威信感，在需要人整合與領導的場合，你常常是那個被推出來的人。優勢是擅長部署與統籌、重視紀律；挑戰在於有時太在意整體效率，而忽略個別成員的情緒需求。你的課題是「剛柔並用的管理」——嚴明規則與溫暖關懷並非矛盾，學會兩者兼顧，你的影響力才能更持久。",
+   "土", "統御 · 紀律 · 帶領"],
+  [8,  "水地比",  "坎","坤",
+   "重視夥伴關係與信任連結，是那種人在哪裡心就在哪裡的高情感智慧者。",
+   "你的力量來自於關係，真誠的連結是你最重要的資產。優勢是善於建立信任、有高度的情感敏銳度；挑戰在於有時太依賴他人的認可，或在不健康的關係中捨不得離開。你的課題是建立「選擇性的靠近」——把深度信任放在真正值得的人身上，讓關係成為力量而非消耗。",
+   "水", "信任 · 連結 · 夥伴"],
+  [9,  "風天小畜","巽","乾",
+   "積累中的行動者，在蓄勢期懂得以柔克剛、等待最佳時機出手。",
+   "你有一種「在限制中找到空間」的能力，即使資源或條件暫時不足，也能靠細膩的方式推進。優勢是靈活有彈性、擅長小步調整；挑戰在於有時過於謹慎，把「準備更充分」當成拖延的藉口。你的課題是認識到「完美時機幾乎不存在」，在足夠好的條件下行動，比無限等待更有效。",
+   "木", "積蓄 · 靈活 · 蓄勢"],
+  [10, "天澤履",  "乾","兌",
+   "知規矩懂分寸，是那種走在正確路上、不輕易踩到雷的穩重型人格。",
+   "你有良好的社會直覺，懂得在什麼場合說什麼話、用什麼態度對應不同的人。優勢是舉止得體、不容易樹敵；挑戰在於有時因為太在意「合不合規矩」，而壓抑了自己真實的想法或創意。你的課題是區分「真正的智慧」與「過度的小心翼翼」——禮數是護身符，不應成為束縛創造力的枷鎖。",
+   "金", "禮數 · 穩重 · 分寸"],
+  [11, "地天泰",  "坤","乾",
+   "天時地利人和匯聚，是生命中最容易開花結果的豐盛格局。",
+   "你有一種天然的開闊感，能同時照顧「理想」與「現實」兩個面向，讓事情以自然的節奏向前推進。優勢是格局大、人緣好、資源能匯集；挑戰在於豐盛期容易放鬆警惕，或因機會太多而分心。你的課題是在順遂時保持清醒——好的時機需要好的行動才能真正落地，不能只靠好運等著它自己來。",
+   "土", "豐盛 · 和諧 · 順遂"],
+  [12, "天地否",  "乾","坤",
+   "外在阻力大進退兩難，是最需要靜定守心而非硬衝的過渡時期格局。",
+   "你可能常常感受到「用力卻沒有反應」的挫敗感——不是能力不足，而是時機與環境的配合度較低。優勢是能在逆境中磨練出深厚的心理韌性；挑戰在於容易陷入自我懷疑或能量耗盡。你的課題是學會「有意識地蟄伏」——把精力轉向內部修煉，等真正的窗口來臨時你才有力量走出去。",
+   "金", "阻滯 · 蟄伏 · 等轉機"],
+  [13, "天火同人","乾","離",
+   "親和力強廣結善緣，是能跨越差異讓不同的人走到一起的橋梁型人格。",
+   "你有一種開放的氣質，對不同背景的人都能找到共鳴點，讓人覺得親近。優勢是人脈廣、協調力強、共識達成能力高；挑戰在於有時為了「讓每個人都滿意」而喪失自己的立場，或在人際關係中消耗太多能量。你的課題是學會「選擇性的開放」——廣結善緣的同時，也要知道哪些關係值得深入投入。",
+   "金", "協作 · 共識 · 連結"],
+  [14, "火天大有","離","乾",
+   "資源充沛光芒外露，是能聚集財富機會與人才的豐收型人格。",
+   "你有一種自然的吸引力，無論是機會、資源還是人才，都容易向你靠攏。優勢是視野開闊、能量充沛、具有感召力；挑戰在於資源多了容易分散焦點，或因為太耀眼而招來嫉妒和挑戰。你的課題是「用正確的方式持守你的豐盛」——大有之後，謙遜與節制是讓好運長久的關鍵。",
+   "火", "豐收 · 吸引力 · 光明"],
+  [15, "地山謙",  "坤","艮",
+   "謙遜內斂以退為進，是那種越低調越受人尊重的高質感人格。",
+   "你有一種讓人舒服的氣質——不爭不搶，卻自然而然地讓人信服。優勢是人緣極好、不容易引發衝突、做事踏實有根基；挑戰在於有時謙遜過了頭，反而讓自己的能力被低估，或習慣退讓到委屈自己。你的課題是「在謙和中清楚地知道自己的價值」——謙遜是修養，不是自我否定。",
+   "土", "謙遜 · 踏實 · 低調"],
+  [16, "雷地豫",  "震","坤",
+   "善於鼓舞人心提前佈局，是讓團隊充滿活力的催化型人格。",
+   "你有一種感染力，能讓周圍的氣氛活躍起來，也有提早預備、未雨綢繆的本能。優勢是執行力強、情緒帶動力好；挑戰在於有時沉浸在「計劃的快感」裡，實際執行卻打折；或因太強調讓大家開心而忽略必要的規範。你的課題是「把熱情轉化為具體成果」，讓預備與行動真正落地。",
+   "木", "活力 · 鼓舞 · 佈局"],
+  [17, "澤雷隨",  "兌","震",
+   "靈活應變順勢而行，是能快速讀懂局勢並借勢發揮的適應型人格。",
+   "你有一種敏銳的環境感知力，能快速感知變化、隨機調整策略。優勢是彈性大、不執著一種方式、容易在不同場合找到位置；挑戰在於有時「順勢」變成「隨波逐流」，缺乏核心立場，或對太多選項感到迷失。你的課題是「在靈活中找到自己的軸心」——適應力是工具，不是全部的你。",
+   "金", "適應 · 靈活 · 借勢"],
+  [18, "山風蠱",  "艮","巽",
+   "看見積弊敢於改革，是那種能接手爛攤子並把它整頓好的修復型人格。",
+   "你有一種診斷問題的能力，能看出別人習以為常的混亂裡有什麼根本性的問題。優勢是思維清晰、有改革的勇氣；挑戰在於面對沉痾需要長期抗戰，容易在過程中耗盡耐心，或改革的阻力讓你疲憊退縮。你的課題是「從最小最關鍵的一個問題下手」，而不是想同時修好所有事情。",
+   "土", "整頓 · 改革 · 修復"],
+  [19, "地澤臨",  "坤","兌",
+   "主動親近積極介入，是那種在對的時機果斷出手把握機會的行動型人格。",
+   "你有強烈的主導欲和行動力，在機會出現時本能地向前靠攏，而不是觀望等待。優勢是執行果斷、把握時機的能力強；挑戰在於有時太急切，在條件還不成熟時就過度介入，反而引發阻力。你的課題是「判斷進場時機」——主動是你的優勢，但要在正確的窗口出手，才能讓行動真正有效。",
+   "土", "主動 · 進取 · 把握機遇"],
+  [20, "風地觀",  "巽","坤",
+   "善於觀察與洞察，是在看清全局之後才出手的智慧型人格。",
+   "你有一種天然的旁觀者視角，能看見別人看不到的細節與整體格局。優勢是洞察力強、判斷深刻、不輕易被表象迷惑；挑戰在於觀察過多可能讓你猶豫不決，或習慣「看懂了但不說」，讓你的洞見沒有發揮出應有的影響力。你的課題是「把你的觀察轉化為行動或溝通」，洞見只有被表達出來，才能真正發揮作用。",
+   "木", "洞察 · 觀察 · 明辨"],
+  [21, "火雷噬嗑","離","震",
+   "雷厲風行掃除障礙，是面對阻力敢於果斷出手的執行型人格。",
+   "你有一種不容含糊的行事風格，遇到障礙時本能地選擇直接處理，而非繞道而行。優勢是執行力強、是非分明、決策不拖泥帶水；挑戰在於有時用力過猛，把可以溝通的事情變成了對立，或在情緒激動時做出代價較高的決定。你的課題是「讓果斷與溫度並存」——雷霆手段不需要以關係為代價。",
+   "火", "決斷 · 執行 · 排障"],
+  [22, "山火賁",  "艮","離",
+   "重視美感與形式，是懂得用包裝和呈現放大內在價值的品牌型人格。",
+   "你對事物的「外在呈現」有天生的敏感度，能把原本平凡的東西變得有質感。優勢是美學品味好、善於包裝形象；挑戰在於有時過於在意表面，把太多精力放在「看起來好」而非「真的好」。你的課題是「讓外在美與內在實力對等」——最持久的品牌力，一定是表裡如一的。",
+   "土", "美感 · 形象 · 品味"],
+  [23, "山地剝",  "艮","坤",
+   "事物剝落消退之際，最需要靜守本心等待生機重現的沉潛格局。",
+   "你可能正在經歷一個「失去多於獲得」的階段，舊的東西在消退，新的還沒成形。優勢是在逆境中能培養出真正的深度與耐力；挑戰在於容易感到疲憊或絕望，尤其在看不到終點的時候。你的課題是相信「剝落是為了讓新的東西長出來」——此刻最重要的不是行動，而是保存核心的能量，靜待轉機。",
+   "土", "蟄伏 · 沉潛 · 等轉機"],
+  [24, "地雷復",  "坤","震",
+   "一陽來復生機在低點重新萌發，是新週期最初的破冰時刻。",
+   "你有一種「在谷底找到再次出發的力量」的能力，即使跌落也能重新站起。優勢是生命力強、恢復力出色；挑戰在於恢復的過程不能操之過急，太早大力行動可能打斷正在復甦的能量。你的課題是「尊重自己復甦的節奏」——不要跟昨天的自己比，只要確認每一天都比前一天前進了一步就夠了。",
+   "土", "復甦 · 重生 · 新開始"],
+  [25, "天雷無妄","乾","震",
+   "順其自然不刻意強求，是用真實而非算計去吸引一切的純粹型人格。",
+   "你有一種直覺式的行動力，在最純粹的狀態下，你的判斷往往是準確的。優勢是真實不做作、能量專注純粹；挑戰在於一旦開始「算計」或「強求」，反而容易事與願違，或吸引來一些不預期的麻煩。你的課題是「相信自然流動的力量」——比起精心謀算，真誠與順勢往往能帶來更好的結果。",
+   "金", "純粹 · 真實 · 順其自然"],
+  [26, "山天大畜","艮","乾",
+   "厚積薄發蓄積能量，是在充分準備之後一鳴驚人的蓄勢型人格。",
+   "你有一種驚人的積累能力，能把時間、知識、資源慢慢累積成深厚的實力。優勢是底蘊深厚、出手時一鳴驚人；挑戰在於積累的時間拉得太長，容易錯過出手的最佳時機，或一直以「還沒準備好」為由不敢出發。你的課題是「學會判斷何時該讓積累的能量釋放出來」——蓄能是為了行動，不是為了永遠等在原地。",
+   "土", "積累 · 厚積薄發 · 蓄能"],
+  [27, "山雷頤",  "艮","震",
+   "重視滋養與保養，是懂得管理輸入與輸出讓自己持續有能量的養護型人格。",
+   "你對「能量的來源與消耗」有一種敏銳的感知，知道什麼讓你充電、什麼讓你耗盡。優勢是有自我保護的本能、能持續穩定地輸出；挑戰在於有時過於保守，不願意挑戰舒適圈，或在飲食、關係或習慣上缺乏節制。你的課題是「建立一套讓自己長期在最佳狀態的生活系統」。",
+   "土", "滋養 · 自律 · 維護"],
+  [28, "澤風大過","兌","巽",
+   "承擔超過常規的壓力，是在極限狀態下仍能找到支撐點的超越型人格。",
+   "你常常承擔比別人更大的壓力，也習慣在資源不足、條件嚴苛的情況下「撐著走」。優勢是承壓力強、在危急時刻反而能發揮；挑戰在於長期超載會讓你筋疲力竭，或在某個臨界點突然崩潰。你的課題是「在超越的同時懂得卸載」——你不需要獨自扛下所有事，知道適時求助是智慧，不是軟弱。",
+   "金", "承壓 · 超越 · 臨界"],
+  [29, "坎為水",  "坎","坎",
+   "重重險阻中砥礪前行，是在困難中越磨越亮的磨礪型人格。",
+   "你的人生好像比別人多了幾道坎，但你也因此培養出旁人少有的深度與彈性。優勢是心理承受力強、應對複雜局面的能力高；挑戰在於在困境中容易陷入悲觀或自我封閉，或因為習慣了「難」，而對「好」失去感受力。你的課題是「不要讓過去的艱辛成為你預設未來也難的濾鏡」——困境是過去，不是你的命運標籤。",
+   "水", "磨礪 · 韌性 · 穿越困境"],
+  [30, "離為火",  "離","離",
+   "熱情明亮充滿創造力，是能點亮環境也照亮他人的光源型人格。",
+   "你有一種自帶光芒的氣質，熱情、有感染力，且對美與創造有天生的敏銳。優勢是表達力強、充滿活力；挑戰在於火一旦燒得太旺就容易耗盡，你的情緒波動往往也比別人更劇烈。你的課題是「學會為自己的光源補充燃料」——找到讓你持續保持熱情而不燒盡自己的方式，才是長久之道。",
+   "火", "熱情 · 光明 · 創造"],
+  [31, "澤山咸",  "兌","艮",
+   "感應力強情感豐富，是那種和人一接觸就能快速建立共鳴的連結型人格。",
+   "你有一種天生的情感雷達，對他人的情緒與需求非常敏銳，也容易被他人所感動。優勢是人際吸引力強、直覺準確；挑戰在於感應過強可能讓你容易被他人的情緒影響，或在感情中失去自我。你的課題是「保持感應力的同時建立自己的情感邊界」——對的連結讓你充電，不對的連結則會讓你透支。",
+   "金", "感應 · 吸引 · 情感共鳴"],
+  [32, "雷風恒",  "震","巽",
+   "持久穩定堅守承諾，是那種能在長期堅持中讓事情慢慢發光的恒定型人格。",
+   "你有一種難得的持久力，不容易因為一時的挫折或誘惑而放棄長期目標。優勢是可靠、有毅力、讓人信任；挑戰在於有時過於固守既有的模式，即使環境已改變也不肯調整，或把「堅持」和「執念」混淆。你的課題是「讓恒定的力量保持在正確的方向上」——知道什麼值得堅持，什麼應該放手調整。",
+   "木", "持久 · 恒定 · 承諾"],
+  [33, "天山遯",  "乾","艮",
+   "懂得審時退讓蓄勢以待，是以退為進靜待轉機的策略型人格。",
+   "你有一種識時務的智慧，知道在不對的時機強行推進只會加速消耗，而適當退出反而是保存實力的最佳選擇。優勢是判斷力強、不衝動；挑戰在於有時「退」得太徹底，連可以保留的陣地也放棄了，或用「策略性撤退」來合理化真正的逃避。你的課題是「清楚地知道你退的是什麼，為了什麼再出發」。",
+   "金", "退讓 · 蓄勢 · 策略"],
+  [34, "雷天大壯","震","乾",
+   "充沛能量與行動力，是那種氣勢如虹一旦出手就難以阻擋的強盛型人格。",
+   "你有驚人的行動能量，一旦確定方向就會全力衝刺，讓人感受到強大的推進力。優勢是執行力超強、自信充沛；挑戰在於衝力有時大於判斷力，容易在沒有想清楚的情況下貿然出手，或因為太習慣「強推」而引發不必要的摩擦。你的課題是「讓你的力量服從智慧的指揮」——力量加上正確的方向，才能真正勢不可擋。",
+   "木", "壯盛 · 行動力 · 衝勁"],
+  [35, "火地晉",  "離","坤",
+   "穩步上升借力而進，是在環境支持下自然發光晉升的上升型人格。",
+   "你有一種讓自己被看見、被提拔的能力，並且善用貴人與環境的助力讓自己前進。優勢是善於借力、晉升機緣好；挑戰在於有時太依賴外部的認可與支持，一旦沒有助力就容易失去動力。你的課題是「在借力的同時持續積累自己的核心能力」——貴人能帶你去更高的地方，但站穩的能力要靠自己建立。",
+   "火", "晉升 · 借力 · 上升"],
+  [36, "地火明夷","坤","離",
+   "才能暫被遮蔽需明哲保身，是逆境中最懂得隱忍待機的智慧者。",
+   "你可能正處在一個「實力被低估、光芒暫時收起」的階段。優勢是在逆境中保持清醒的能力、善於在不利環境中保護自己；挑戰在於長期壓抑容易積累憤怒或自我懷疑，或習慣隱忍而忘了自己原本的光芒。你的課題是「在低調中保持對自己價值的認知」——此刻的沉寂不代表你的能力不存在，只是時機未到。",
+   "土", "隱忍 · 明哲保身 · 待機"],
+  [37, "風火家人","巽","離",
+   "重視秩序與家庭，是那種在關係與生活中建立穩固系統的守護型人格。",
+   "你在意關係的品質與日常的規律，善於在親密關係中建立明確的角色與責任。優勢是可靠有擔當、維護關係的能力強；挑戰在於有時太在意「秩序是否符合自己的標準」，容易對親近的人要求過高，或把愛的方式變成了控制。你的課題是「讓家的秩序成為滋養彼此的土壤，而不是讓彼此窒息的框架」。",
+   "木", "家庭 · 秩序 · 守護"],
+  [38, "火澤睽",  "離","兌",
+   "與他人的差異明顯，是在磨合與理解中找到獨特共識的對立整合型人格。",
+   "你有一種強烈的自我風格，常常發現自己和他人的想法或做法有明顯落差。優勢是個性鮮明、不隨波逐流；挑戰在於與人的磨合成本較高，或容易把「不同」解讀成「對立」，引發不必要的衝突。你的課題是「在堅持自己的同時練習欣賞差異」——不同的觀點不是障礙，是讓你思考更完整的材料。",
+   "火", "差異 · 個性 · 磨合"],
+  [39, "水山蹇",  "坎","艮",
+   "前路受阻進退兩難，是在困頓中最需要靜心守待援助的蹇難格局。",
+   "你可能正在面臨一個「怎麼走都不順」的階段，努力的方向似乎總是遇到阻礙。優勢是能在困頓中培養出深刻的韌性；挑戰在於持續的受阻容易讓人陷入焦慮或停滯。你的課題是「學會辨識何時該硬撐、何時該求助」——有些困難靠一個人扛不過去，主動尋求盟友和支援，是蹇難格局中最聰明的策略。",
+   "水", "阻礙 · 蹇難 · 求援"],
+  [40, "雷水解",  "震","坎",
+   "困難終於解除，是在對的時機果斷行動化解積壓問題的解放型人格。",
+   "你有一種「拖得了一時，但終究要果斷出手」的行事節奏。優勢是在關鍵時機的行動力強、能夠快速舒緩緊繃局面；挑戰在於解除壓力後容易放鬆過頭，沒有趁勢建立更好的系統，導致類似的問題週期性重演。你的課題是「解困之後，用一點時間建立讓下次更不容易困頓的機制」。",
+   "木", "解困 · 釋放 · 行動"],
+  [41, "山澤損",  "艮","兌",
+   "懂得捨去冗餘以退換進，是透過適度減法讓自己更純粹的精簡型人格。",
+   "你有一種「斷捨離的智慧」，知道有些東西留著反而是負擔，適當地放手讓你更輕盈。優勢是判斷力清晰、不戀棧不必要的事物；挑戰在於有時損過了頭，捨去了真正需要的資源或關係，或習慣用「縮減」來迴避真正需要投入的事情。你的課題是「讓每次的減法都是有意識的選擇，而非逃避的藉口」。",
+   "土", "減法 · 捨棄 · 精純"],
+  [42, "風雷益",  "巽","震",
+   "增益時機已到，是在行動中讓付出有加倍回報的豐盛行動型人格。",
+   "你正處在一個「凡投入皆有回報」的有利時機，行動比觀望更有價值。優勢是行動的品質高、能量充沛；挑戰在於盈利期容易過度擴張，或因為好事一直來而失去警覺。你的課題是「在益的時候也保持清醒的判斷」——這段時間的決策品質會決定未來很長一段時間的走向，投入有節制、成果有規劃，才能讓益的效果持久。",
+   "木", "增益 · 行動 · 豐盛"],
+  [43, "澤天夬",  "兌","乾",
+   "是非明確果斷決絕，是面對問題不拖泥帶水敢於切割的決策型人格。",
+   "你有一種強烈的「不能繼續忍讓」的本能，在積累到一定程度後會果斷出手，清除阻礙。優勢是決策力強、不拖泥帶水；挑戰在於有時決絕得太快，在情況還有緩和餘地的時候就關上了門，或衝動之下做出日後難以彌補的切割。你的課題是「讓決斷發生在清醒而非情緒激動的時刻」。",
+   "金", "決斷 · 切割 · 果決"],
+  [44, "天風姤",  "乾","巽",
+   "不期而遇的機緣，是在偶然的相遇中善加把握也謹慎辨別的機緣型人格。",
+   "你的人生裡常有「意外的相遇帶來轉機」的體驗，偶然的連結往往帶來意想不到的影響。優勢是對機緣的感應力強；挑戰在於「姤」意味著初遇的吸引力往往大於真實價值，容易因為一時的感應而輕信，或被不該靠近的誘惑所吸引。你的課題是「在感應到機緣的同時保持辨別力」——並非每個相遇都值得深入，你需要有能力區分真正的機會與陷阱。",
+   "金", "機緣 · 相遇 · 辨別"],
+  [45, "澤地萃",  "兌","坤",
+   "聚合眾力共創大事，是能讓志同道合的人聚在一起產生合力的凝聚型人格。",
+   "你有一種讓人自然聚集的磁場，無論是人才、資源還是共識，都容易在你身邊匯集。優勢是社群凝聚力強、善於組織協調；挑戰在於聚集的人越多，摩擦與管理的複雜度也越高，容易因為內耗而消損了原本的動力。你的課題是「建立讓聚合的力量持久的機制」——聚人容易，留人難，需要有清晰的方向和共同的價值觀作為凝聚點。",
+   "金", "凝聚 · 聚合 · 社群"],
+  [46, "地風升",  "坤","巽",
+   "循序漸升穩步積累，是從根基出發一步步上升終能登高的成長型人格。",
+   "你的成長路徑不是爆發式的，而是像植物一樣，從泥土中一點一滴地向上生長。優勢是根基穩固、上升的過程紮實；挑戰在於節奏慢讓你有時沒有耐心，或外界的節奏讓你覺得自己落後，於是跳過了重要的積累環節急於求成。你的課題是「相信自己的成長節奏」——穩健上升比跳躍衝高更能走到遠方。",
+   "土", "上升 · 積累 · 穩步"],
+  [47, "澤水困",  "兌","坎",
+   "身處困境資源受限，是在精神力量的支撐下穿越最艱難考驗的磨礪型人格。",
+   "你可能正在或曾經歷一段「怎麼做都像在原地打轉」的困頓期，外部資源不夠，連路都看不清楚。優勢是在這段過程中能鍛鍊出極強的精神韌性；挑戰在於困境拖得太久容易讓人失去方向感，或因為不願讓人知道自己的困難而孤立無援。你的課題是「在困境中保持對自己核心價值的信念」——困是暫時的，你在這段時間養成的心理深度是永久的。",
+   "金", "困境 · 韌性 · 磨礪"],
+  [48, "水風井",  "坎","巽",
+   "如深井般穩定給予，是那種持續奉獻讓人信賴的專業型人格。",
+   "你有一種穩定輸出的特質，無論外在環境怎麼變化，你提供的品質始終如一，這讓人感到可靠。優勢是專業深度強、可持續性高；挑戰在於「井不能移動」，你的價值需要人主動來取，如果沒有主動讓人知道你的存在與能力，你的資源可能長期被低估或閒置。你的課題是「讓你的深度被更多人看見與取用」。",
+   "水", "深度 · 穩定輸出 · 專業"],
+  [49, "澤火革",  "兌","離",
+   "革舊迎新準確把握蛻變時機，是能在最對的時刻完成重大改變的蛻變型人格。",
+   "你有一種改革的天性，對「舊的東西已經走不通了」有敏銳的感知，並且有勇氣在對的時機推動改變。優勢是改革力強、對時機的判斷準確；挑戰在於革命需要時機成熟，太早動手會引發強烈反彈，太晚動手則失去了最有力的窗口。你的課題是「練習精準的改革時機判斷」——革的成敗，往往不在「變什麼」，而在「什麼時候變」。",
+   "金", "蛻變 · 改革 · 時機"],
+  [50, "火風鼎",  "離","巽",
+   "如鼎般成就文明滋養人才，是能積累深度價值並吸引對的人匯集的文化型人格。",
+   "你有一種鑄造與積累的能力，能把零散的資源整合成有價值的系統，並以此吸引優秀的人才或機會。優勢是有深度、有格局；挑戰在於這種價值往往需要長時間積累才會顯現，你需要有足夠的耐心等待「鼎熟」的那一刻。你的課題是「在積累過程中保持對目標的清晰認知」，不要在一半的時候因為看不到成果而放棄。",
+   "火", "積累 · 文化 · 鑄造"],
+  [51, "震為雷",  "震","震",
+   "在震動與衝擊中保持清醒，是能把危機轉化為覺醒契機的激活型人格。",
+   "你的人生中往往少不了一些「突然的衝擊」——可能來自外部事件，也可能來自內心的震動。優勢是在衝擊後能快速回神並重新出發；挑戰在於衝擊的強度有時讓人陷入恐懼或過度反應，或在反覆的震動中失去穩定感。你的課題是「把每一次的震動視為警醒，而非恐嚇」——衝擊是讓你重新校準方向的信號，不是讓你崩潰的理由。",
+   "木", "震動 · 覺醒 · 重整"],
+  [52, "艮為山",  "艮","艮",
+   "懂得靜止與守位，是那種在安靜中看清全局積蓄深度的沉穩型人格。",
+   "你有一種珍貴的定靜能力，能夠在喧囂中靜下來，看見別人因為急促而錯過的東西。優勢是思考深刻、不衝動；挑戰在於靜止過久可能錯過行動的窗口，或讓人覺得你缺乏動力。你的課題是「讓靜止成為行動的充電，而非永久的蟄伏」——山是沉穩的，但山也是萬物生長的根基，不是只能靜觀而毫無作為。",
+   "土", "靜定 · 守位 · 沉穩"],
+  [53, "風山漸",  "巽","艮",
+   "循序漸進不躁進，是以穩健節奏換取長久成果的積累型人格。",
+   "你的成功方程式是「慢慢來，比較快」——你知道跳過任何一個步驟都可能讓整棟樓缺少根基。優勢是做事有章法、成果持久；挑戰在於節奏太慢讓人著急，或在競爭激烈的環境中因為不願走捷徑而落後。你的課題是「在維持穩健節奏的同時，練習識別真正可以加速的時機」——大部分時候漸進是對的，但也要能看見適合快跑的窗口。",
+   "木", "漸進 · 穩健 · 積累"],
+  [54, "雷澤歸妹","震","兌",
+   "在關係中找到正確的位置，是以謹慎自守換取在伴侶或夥伴關係中長久立足的人。",
+   "你有一種在關係中尋找定位的本能，知道在不同的夥伴關係中「自己應該扮演什麼角色」。優勢是在關係中有柔韌性、善於配合；挑戰在於有時配合過度，讓自己失去了主體性，或在不對等的關係中委屈求全。你的課題是「找到自己在關係中的核心位置」——配合是優勢，但不應該以犧牲自我為代價。",
+   "木", "定位 · 配合 · 關係"],
+  [55, "雷火豐",  "震","離",
+   "豐盛與光明同時在頂峰，是在繁盛時更需要居安思危的盛極格局。",
+   "你有一種自然的豐盛感，能量、機會與資源都充沛。優勢是光芒四射、成果豐碩；挑戰在於豐盛的頂峰也是轉折的起點，物極必反的道理在你這裡尤其值得警惕。你的課題是「在豐盛中保持清醒與節制」——這不是悲觀，而是讓好的狀態持續更久的策略。居高思危，讓豐而不溢，才是真正懂得豐的人。",
+   "木", "豐盛 · 頂峰 · 居安思危"],
+  [56, "火山旅",  "離","艮",
+   "在漂泊與移動中保持適應力，是以輕盈姿態穿越不同環境的旅人型人格。",
+   "你有一種不在一個地方久待的特質，或是內心常有一種「在路上」的感覺。優勢是適應力強、眼界開闊；挑戰在於缺乏根基感，容易找不到真正的歸屬，或在移動中忽略了需要深耕的關係與事業。你的課題是「在旅途中找到值得深根的地方」——走得廣是你的天賦，但知道何時停下來生根，是讓你的廣度轉化為深度的關鍵。",
+   "火", "旅行 · 適應 · 漂泊"],
+  [57, "巽為風",  "巽","巽",
+   "柔和滲透影響深遠，是以持久而溫和的方式帶來深刻改變的影響型人格。",
+   "你的影響力不是透過強迫或衝撞，而是像風一樣，悄悄地、持續地影響著周圍的人與環境。優勢是影響力深遠、不引發衝突；挑戰在於「太溫和」有時讓人感受不到你的立場，或讓人以為你沒有主見。你的課題是「在溫和中保有清晰的方向感」——風可以改變地形，但需要知道自己吹向哪裡。",
+   "木", "溫和 · 滲透 · 影響力"],
+  [58, "兌為澤",  "兌","兌",
+   "喜悅開朗善於溝通，是那種讓人一靠近就感到輕鬆愉快的和諧型人格。",
+   "你有一種讓人如沐春風的氣質，善於用語言和互動帶給他人喜悅，也擅長在緊繃的氣氛中找到輕鬆的切入點。優勢是溝通力強、人見人愛；挑戰在於有時為了維持和諧氣氛，說了一些自己並不真心的話，或迴避必要的衝突與摩擦。你的課題是「讓你的喜悅也包括真誠」——真正的悅人，不需要犧牲真實的自己。",
+   "金", "喜悅 · 溝通 · 和諧"],
+  [59, "風水渙",  "巽","坎",
+   "化解僵局讓凝固的事物流動起來，是能突破固化障礙的疏通型人格。",
+   "你有一種解凍的能力，能感知到什麼地方卡住了、什麼關係凝固了，並找到讓它流動起來的方式。優勢是溝通靈活、善於化解緊張；挑戰在於過於渙散可能讓你缺乏集中力，或在消解別人的障礙時忘了建立自己的核心。你的課題是「讓流動服務於方向」——渙的力量是疏通，你需要知道哪裡該流動、哪裡應有固定的錨點。",
+   "木", "疏通 · 流動 · 化解"],
+  [60, "水澤節",  "坎","兌",
+   "節制有度恪守界線，是透過自律換取真正自由的自我管理型人格。",
+   "你有一種天生的節制感，知道什麼事情做到什麼程度是「剛好」，而不需要過猶不及。優勢是自律性強、能在規則中找到最大的自由；挑戰在於有時節制過嚴，讓自己和他人都喘不過氣，或把「規則」當成控制而非服務於生活的工具。你的課題是「讓節制成為你服務自己的方式，而非壓迫自己的枷鎖」。",
+   "水", "節制 · 自律 · 界線"],
+  [61, "風澤中孚","巽","兌",
+   "以誠信為核心，是那種讓人一靠近就感到真實可信的信任型人格。",
+   "你有一種內在的誠信感，對自己說出去的話和承諾有強烈的責任感，這讓人對你天然地產生信任。優勢是誠信度高、關係穩固；挑戰在於有時因為太在意「不讓人失望」，而承諾了自己做不到的事，或把誠實和傷害他人混淆。你的課題是「在誠信中也保留對自己的善意」——對人真實，同樣對自己的限制真實，這才是完整的誠信。",
+   "木", "誠信 · 信任 · 真實"],
+  [62, "雷山小過","震","艮",
+   "行小不行大，是懂得在當下條件中做對的小事謙退而不冒進的謹慎型人格。",
+   "你有一種實際的判斷力，知道在條件有限的時候，做好力所能及的事比貿然大幹一場更明智。優勢是務實、不好高騖遠；挑戰在於有時低估了自己的能力，或用「小過」合理化不敢跨越舒適圈的心理。你的課題是「練習在謹慎中識別真正值得的突破機會」——謙退是智慧，但也要能看見何時「稍微大一點的行動」其實是對的選擇。",
+   "木", "謹慎 · 務實 · 適度"],
+  [63, "水火既濟","坎","離",
+   "已然成就諸事已定，是在圓滿中保持警覺以防轉衰的守成格局。",
+   "你有一種讓事情「完整收尾」的能力，能把複雜的局面整合到一個穩定的狀態。優勢是執行完整、有始有終；挑戰在於「既濟」之後容易鬆懈，認為大功告成就不再維護和精進，而成功的事物在沒有持續維護的情況下往往快速走向衰退。你的課題是「在成就之後，建立讓成果持久的維護機制」——守成也是一門功課。",
+   "水", "成就 · 守成 · 圓滿"],
+  [64, "火水未濟","離","坎",
+   "尚未完成的過渡期，是在混沌中積蓄轉化能量準備抵達下一個成就的醞釀格局。",
+   "你可能常常感覺「還差一點點就到了」，事情總是在最後一步卡住，或一個問題解決了又冒出另一個。優勢是永遠在進行中的狀態讓你保持活躍；挑戰在於「未完成感」容易帶來焦慮，或讓你在已有成就中看不到自己走了多遠。你的課題是「學會在未濟的過渡中找到安心的力量」——還沒抵達，不代表你走錯了路，而是你正在最重要的醞釀期中。",
+   "火", "過渡 · 醞釀 · 轉化"],
+];
+
+// 八卦數字映射（用於梅花易數起卦）
+// 先天八卦數：乾1 兌2 離3 震4 巽5 坎6 艮7 坤8
+const TRIGRAM_NUM = { "乾":1, "兌":2, "離":3, "震":4, "巽":5, "坎":6, "艮":7, "坤":8 };
+const NUM_TRIGRAM = { 1:"乾", 2:"兌", 3:"離", 4:"震", 5:"巽", 6:"坎", 7:"艮", 8:"坤" };
+
+// 12地支序位（子=1 ... 亥=12）
+const DIZHI_IDX = [1,2,3,4,5,6,7,8,9,10,11,12]; // 对应 inp-hour value 0..11
+// hour select value 是 0-11，对应子丑寅...亥
+
+function mod8(n) { return ((n - 1) % 8) + 1; }
+
+/**
+ * 梅花易數起卦法（四柱時間法）：
+ * 上卦 = (年 + 月 + 日) mod 8，餘0取8
+ * 下卦 = (年 + 月 + 日 + 時支序) mod 8，餘0取8
+ * 動爻 = (年 + 月 + 日 + 時支序) mod 6，餘0取6
+ */
+function calcGua(year, month, day, hourIdx) {
+  const shichen = hourIdx + 1; // 子=1 ... 亥=12
+  const upper = mod8(year + month + day);
+  const lower = mod8(year + month + day + shichen);
+  const yao   = ((year + month + day + shichen - 1) % 6) + 1;
+
+  // 找主卦：上卦+下卦组合
+  const upperName = NUM_TRIGRAM[upper];
+  const lowerName = NUM_TRIGRAM[lower];
+
+  const mainIdx = GUA_DATA.findIndex(g => g[2] === upperName && g[3] === lowerName);
+  const mainGua = mainIdx >= 0 ? GUA_DATA[mainIdx] : GUA_DATA[0];
+
+  // 互卦：取2,3,4爻为下互，3,4,5爻为上互
+  const interGua = getInterGua(mainGua);
+
+  // 變卦：動爻取反
+  const changeGua = getChangeGua(mainGua, yao);
+
+  return { mainGua, interGua, changeGua, yao, upperName, lowerName };
+}
+
+function getTrigramBits(name) {
+  // 八卦爻位（从下到上）：乾=111 坤=000 震=100 巽=011 坎=010 離=101 艮=001 兌=110
+  const map = {
+    "乾": [1,1,1], "坤": [0,0,0],
+    "震": [1,0,0], "巽": [0,1,1],
+    "坎": [0,1,0], "離": [1,0,1],
+    "艮": [0,0,1], "兌": [1,1,0]
+  };
+  return map[name] || [0,0,0];
+}
+
+function bitsToTrigram(bits) {
+  const map = {
+    "111":"乾","000":"坤","100":"震","011":"巽",
+    "010":"坎","101":"離","001":"艮","110":"兌"
+  };
+  return map[bits.join('')] || "乾";
+}
+
+function getInterGua(gua) {
+  const lower = getTrigramBits(gua[3]);
+  const upper = getTrigramBits(gua[2]);
+  const all6 = [...lower, ...upper]; // index 0=初爻 ... 5=上爻
+  const newLower = [all6[1], all6[2], all6[3]];
+  const newUpper = [all6[2], all6[3], all6[4]];
+  const iLow = bitsToTrigram(newLower);
+  const iUpp = bitsToTrigram(newUpper);
+  const found = GUA_DATA.find(g => g[2] === iUpp && g[3] === iLow);
+  return found ? found[1] : "—";
+}
+
+function getChangeGua(gua, yao) {
+  const lower = getTrigramBits(gua[3]);
+  const upper = getTrigramBits(gua[2]);
+  const all6 = [...lower, ...upper];
+  const yaoIdx = yao - 1;
+  all6[yaoIdx] = all6[yaoIdx] === 1 ? 0 : 1;
+  const newLower = all6.slice(0,3);
+  const newUpper = all6.slice(3,6);
+  const cLow = bitsToTrigram(newLower);
+  const cUpp = bitsToTrigram(newUpper);
+  const found = GUA_DATA.find(g => g[2] === cUpp && g[3] === cLow);
+  return found ? found[1] : "—";
+}
+
+// ============================================================
+// 動畫系統
+// ============================================================
+function createParticles() {
+  const container = document.getElementById('particles');
+  container.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 4 + 2;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      bottom:${Math.random()*20}%;
+      animation-duration:${3+Math.random()*5}s;
+      animation-delay:${Math.random()*3}s;
+      opacity:${0.3+Math.random()*0.5};
+    `;
+    container.appendChild(p);
+  }
+}
+
+// ---- 图片预缓存 ----
+const imgCache = {};
+function preloadAllGua() {
+  // 分批预加载，不阻塞主线程
+  let i = 1;
+  function loadNext() {
+    if (i > 64) return;
+    const img = new Image();
+    img.src = `${i}卦.png`;
+    imgCache[i] = img;
+    i++;
+    setTimeout(loadNext, 30);
+  }
+  loadNext();
+}
+
+// 确保单张图片已加载
+function ensureImg(n) {
+  return new Promise(resolve => {
+    if (imgCache[n] && imgCache[n].complete && imgCache[n].naturalWidth > 0) {
+      resolve(imgCache[n].src);
+      return;
+    }
+    const img = imgCache[n] || new Image();
+    imgCache[n] = img;
+    img.onload  = () => resolve(img.src);
+    img.onerror = () => resolve(`${n}卦.png`);
+    if (!img.src) img.src = `${n}卦.png`;
+  });
+}
+
+// 获取已缓存的随机卦（排除目标）
+function getReadyFrames(targetIdx, count) {
+  const ready = [];
+  for (let n = 1; n <= 64; n++) {
+    if (n !== targetIdx && imgCache[n] && imgCache[n].complete && imgCache[n].naturalWidth > 0)
+      ready.push(n);
+  }
+  // 洗牌
+  for (let i = ready.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [ready[i], ready[j]] = [ready[j], ready[i]];
+  }
+  // 取 count 张，不够就用少一点
+  return ready.slice(0, Math.min(count, ready.length));
+}
+
+let flipBusy = false;
+
+// 对单张卦牌做 3D 翻转换图
+function doFlip(newSrc, halfDur) {
+  return new Promise(resolve => {
+    const card = document.getElementById('flip-card');
+    const img  = document.getElementById('flip-card-img');
+    const slot = document.getElementById('gua-slot');
+
+    slot.classList.add('flipping');
+    // 第一半：向左折叠（隐藏）
+    card.style.transition = `transform ${halfDur}ms cubic-bezier(0.4,0,1,1)`;
+    card.style.transform  = 'rotateY(90deg)';
+
+    setTimeout(() => {
+      // 中点换图
+      img.src = newSrc;
+      card.style.transition = 'none';
+      card.style.transform  = 'rotateY(-90deg)';
+      // 强制回流
+      card.getBoundingClientRect();
+      // 第二半：展开显示
+      card.style.transition = `transform ${halfDur}ms cubic-bezier(0,0.3,0.2,1)`;
+      card.style.transform  = 'rotateY(0deg)';
+
+      setTimeout(() => {
+        slot.classList.remove('flipping');
+        resolve();
+      }, halfDur + 10);
+    }, halfDur);
+  });
+}
+
+async function runFlipAnimation(targetIdx, onDone) {
+  const card = document.getElementById('flip-card');
+  const img  = document.getElementById('flip-card-img');
+
+  // 优先确保目标卦已加载
+  const targetSrc = await ensureImg(targetIdx);
+
+  // 元帧：用一张已就绪的卦或占位图初始化卡片
+  const initFrames = getReadyFrames(targetIdx, 1);
+  img.src = initFrames.length ? imgCache[initFrames[0]].src : targetSrc;
+  card.style.transform = 'rotateY(0deg)';
+
+  // 翻牌序列：8 张随机 + 目标卦
+  const randomFrames = getReadyFrames(targetIdx, 8);
+  const sequence = [...randomFrames, targetIdx];
+
+  // 文字提示同步节点
+  const textEl = document.getElementById('anim-text');
+  const textSteps = [
+    { at: 0, text: '搜尋天地數...' },
+    { at: 2, text: '推演上卦...' },
+    { at: 4, text: '推演下卦...' },
+    { at: 6, text: '定位動爹...' },
+    { at: 8, text: '本命卦顯現...' },
+  ];
+
+  for (let i = 0; i < sequence.length; i++) {
+    // 更新文字
+    const step = textSteps.find(s => s.at === i);
+    if (step) textEl.textContent = step.text;
+
+    const src = i < sequence.length - 1
+      ? (imgCache[sequence[i]] ? imgCache[sequence[i]].src : `${sequence[i]}卦.png`)
+      : targetSrc;
+
+    // 前几张快，最后一张慢且有停顿感
+    const isLast   = i === sequence.length - 1;
+    const halfDur  = isLast ? 380 : (i < 4 ? 160 : 240);
+    const pauseDur = isLast ? 0   : (i < 4 ? 60  : 100);
+
+    await doFlip(src, halfDur);
+    if (pauseDur > 0) await new Promise(r => setTimeout(r, pauseDur));
+  }
+
+  setTimeout(onDone, 400);
+}
+
+// ============================================================
+// 主流程
+// ============================================================
+function startDivination() {
+  const year  = parseInt(document.getElementById('inp-year').value);
+  const month = parseInt(document.getElementById('inp-month').value);
+  const day   = parseInt(document.getElementById('inp-day').value);
+  const hourV = document.getElementById('inp-hour').value;
+  const errorTip = document.getElementById('error-tip');
+
+  if (!year || !month || !day || hourV === '') {
+    errorTip.classList.add('show');
+    return;
+  }
+  errorTip.classList.remove('show');
+
+  const hourIdx = parseInt(hourV); // 0-11
+
+  const result = calcGua(year, month, day, hourIdx);
+  const guaNo  = result.mainGua[0];
+
+  // 显示动画页
+  document.getElementById('page-input').style.display = 'none';
+  const animPage = document.getElementById('page-animation');
+  animPage.classList.add('active');
+  createParticles();
+
+  runFlipAnimation(guaNo, () => {
+    setTimeout(() => {
+      animPage.classList.remove('active');
+      showResult(result, year, month, day, hourIdx);
+    }, 600);
+  });
+}
+
+const DIZHI_NAMES = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+
+// 六爻動爻提示（每爻位對應的人生課題）
+const YAO_TIPS = [
+  "初爻動——起步與根基：你如何開始一件事，直接決定了它的走向。留意你在起點做的選擇，那裡藏著最容易突破的機會。",
+  "二爻動——內在核心：你對自己的信念和自我評價，是影響外在表現的關鍵。看見自己真正的價值，不依賴外部認可，是你最重要的功課。",
+  "三爻動——內外交接：你在個人空間與外部世界的切換上最容易產生摩擦。學習什麼時候該前進、什麼時候該守住自己，能讓你避開很多不必要的消耗。",
+  "四爻動——外在初入：你進入外部環境的方式和姿態，是你最容易感受壓力也最容易突破的地方。謹慎與靈活並用，讓你在不熟悉的環境中也能站穩。",
+  "五爻動——核心位置：責任、角色與能力的展現，是你命盤中能量最集中的點。你在這一層的行動品質，直接影響你人生最重要的成果。",
+  "上爻動——極限與轉化：到達頂點之後的選擇，往往是你人生中最具決定性的時刻。學會在高點做出正確的退讓或轉化，比繼續往上更有智慧。"
+];
+
+function showResult(result, year, month, day, hourIdx) {
+  const { mainGua, interGua, changeGua, yao } = result;
+  const guaNo = mainGua[0];
+  // 新格式：[id, name, upper, lower, tagline, core, element, keywords]
+  const tagline  = mainGua[4];
+  const core     = mainGua[5];
+  const element  = mainGua[6];
+  const keywords = mainGua[7];
+
+  document.getElementById('res-gua-name').textContent = mainGua[1];
+  document.getElementById('res-tagline').textContent  = tagline;
+  document.getElementById('res-gua-img').src = `${guaNo}卦.png`;
+  document.getElementById('res-core').textContent    = core;
+
+  // 互卦
+  const ig = GUA_DATA.find(x => x[1] === interGua);
+  document.getElementById('res-inner').textContent =
+    ig ? `「${interGua}」的特質在你內心默默運作：${ig[4]}\n\n這是你的慣性迴圈——無論是在關係、決策還是面對壓力時，這個模式最容易在你身上重複出現。留意它，是讓你跳脫慣性的第一步。`
+       : `互卦「${interGua}」：潛在心理模式的核心`;
+
+  // 變卦
+  const cg = GUA_DATA.find(x => x[1] === changeGua);
+  document.getElementById('res-change').textContent =
+    cg ? `「${changeGua}」是你可以走向的成長方向：${cg[4]}\n\n這不是你現在的狀態，而是你通過練習與成長可以抵達的地方。把它當作你人生的下一個目標格局。`
+       : `變卦「${changeGua}」：成長的目標方向`;
+
+  // 動爻
+  document.getElementById('res-yao').textContent = YAO_TIPS[yao - 1];
+
+  const meta = document.getElementById('res-meta');
+  meta.innerHTML = `
+    <span class="meta-tag">${year}年${month}月${day}日</span>
+    <span class="meta-tag">${DIZHI_NAMES[hourIdx]}時</span>
+    <span class="meta-tag">第 ${guaNo} 卦</span>
+    <span class="meta-tag">${keywords}</span>
+    <span class="meta-tag">${element}行</span>
+  `;
+
+  document.getElementById('page-result').classList.add('active');
+}
+
+function getInterText(name) {
+  const g = GUA_DATA.find(x => x[1] === name);
+  return g ? g[4] : '潛在運作機制';
+}
+
+function getChangeText(name) {
+  const g = GUA_DATA.find(x => x[1] === name);
+  return g ? g[4] : '未來成長方向';
+}
+
+function resetApp() {
+  document.getElementById('page-result').classList.remove('active');
+  document.getElementById('page-input').style.display = 'flex';
+}
+
+// 页面就绪后立即预缓存所有卦图
+document.addEventListener('DOMContentLoaded', preloadAllGua);
+
+function openLightbox() {
+  const src = document.getElementById('res-gua-img').src;
+  const lb = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lightbox-img');
+  lbImg.src = src;
+  lb.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLightbox();
+});
+</script>
+</body>
+</html>
